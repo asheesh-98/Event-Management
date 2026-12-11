@@ -23,6 +23,9 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<null | "attendee" | "organiser">(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState("/");
 
@@ -55,10 +58,20 @@ export function LoginForm() {
     }
   }
 
-  function fillDemo(kind: keyof typeof DEMO) {
+  async function signInDemo(kind: keyof typeof DEMO) {
     setEmail(DEMO[kind].email);
     setPassword(DEMO[kind].password);
     setError(null);
+    setDemoLoading(kind);
+    try {
+      await login(DEMO[kind].email, DEMO[kind].password);
+      toast.success("Welcome back");
+      router.push(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign you in.");
+    } finally {
+      setDemoLoading(null);
+    }
   }
 
   return (

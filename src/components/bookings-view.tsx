@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
+  CalendarPlus,
+  Copy,
   Loader2,
   MapPin,
   RefreshCw,
@@ -14,6 +16,7 @@ import {
 import { toast } from "sonner";
 import type { Booking } from "@/lib/types";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { downloadEventIcs } from "@/lib/calendar";
 import {
   currency,
   formatDateTime,
@@ -272,10 +275,21 @@ function BookingRow({
   const cancelled = booking.status === "cancelled";
   const cancellable = canCancel(booking);
 
+  async function copyReference() {
+    try {
+      await navigator.clipboard.writeText(
+        `#${booking.id.slice(0, 8).toUpperCase()}`,
+      );
+      toast.success("Booking reference copied");
+    } catch {
+      toast.error("Couldn't copy the reference.");
+    }
+  }
+
   return (
     <article
       className={cn(
-        "overflow-hidden rounded-2xl border bg-card shadow-sm transition-colors",
+        "overflow-hidden rounded-2xl border bg-card shadow-sm transition-all hover:shadow-md",
         cancelled && "opacity-75",
       )}
     >
@@ -305,6 +319,14 @@ function BookingRow({
             <span className="font-mono text-[0.7rem] tracking-wide text-muted-foreground">
               #{booking.id.slice(0, 8).toUpperCase()}
             </span>
+            <button
+              type="button"
+              onClick={copyReference}
+              aria-label="Copy booking reference"
+              className="grid size-6 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <Copy className="size-3.5" />
+            </button>
           </div>
           <Link href={`/events/${booking.event.id}`}>
             <h3 className="mt-1.5 font-display text-xl leading-tight text-pretty hover:text-primary">
@@ -327,7 +349,7 @@ function BookingRow({
           </p>
         </div>
 
-        <div className="flex items-end justify-between gap-4 border-t pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+        <div className="flex items-end justify-between gap-4 border-t border-dashed pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:border-l sm:border-dashed sm:pt-0 sm:pl-5">
           <div className="text-left sm:text-right">
             <p className="text-xs text-muted-foreground">
               {booking.tickets} ticket{booking.tickets === 1 ? "" : "s"}
@@ -336,22 +358,32 @@ function BookingRow({
               {currency(booking.totalPrice)}
             </p>
           </div>
-          {cancellable && onCancel ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={onCancel}
-            >
-              <TicketX /> Cancel
-            </Button>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              {cancelled
-                ? "Refunded to availability"
-                : "Event has started"}
-            </span>
-          )}
+          <div className="flex items-center gap-2">
+            {cancellable ? (
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="Add to calendar"
+                onClick={() => downloadEventIcs(booking.event)}
+              >
+                <CalendarPlus />
+              </Button>
+            ) : null}
+            {cancellable && onCancel ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={onCancel}
+              >
+                <TicketX /> Cancel
+              </Button>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {cancelled ? "Refunded to availability" : "Event has started"}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </article>

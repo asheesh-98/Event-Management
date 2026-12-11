@@ -5,15 +5,19 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarDays,
+  CalendarPlus,
   Clock,
   Hash,
   MapPin,
+  Share2,
   ShieldCheck,
   Ticket,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
 import type { Event } from "@/lib/types";
 import { CATEGORY_META } from "@/lib/categories";
+import { downloadEventIcs } from "@/lib/calendar";
 import {
   currency,
   formatFullDate,
@@ -35,6 +39,31 @@ export function EventDetailView({ event }: { event: Event }) {
   const soldOut = current.seatsAvailable <= 0;
   const started = new Date(current.startsAt).getTime() <= Date.now();
   const disabled = soldOut || started;
+  const sold = Math.max(0, current.seatsTotal - current.seatsAvailable);
+  const soldPct = Math.min(
+    100,
+    Math.round((sold / Math.max(1, current.seatsTotal)) * 100),
+  );
+
+  async function shareEvent() {
+    const url = window.location.href;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: current.name, url });
+        return;
+      } catch (err) {
+        if ((err as Error).name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied", {
+        description: "Share this event with friends.",
+      });
+    } catch {
+      toast.error("Couldn't copy the link.");
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
@@ -88,6 +117,25 @@ export function EventDetailView({ event }: { event: Event }) {
                 <MapPin className="size-4" />
                 {current.venue}
               </span>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={shareEvent}
+              >
+                <Share2 /> Share
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => downloadEventIcs(current)}
+              >
+                <CalendarPlus /> Add to calendar
+              </Button>
             </div>
 
             <Separator className="my-8" />
@@ -162,6 +210,22 @@ export function EventDetailView({ event }: { event: Event }) {
 
             <Separator className="my-5" />
 
+            <div className="mb-5">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>{soldPct}% booked</span>
+                <span>{current.seatsAvailable} seats left</span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-secondary">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-[width] duration-500",
+                    soldOut ? "bg-destructive" : "bg-primary",
+                  )}
+                  style={{ width: `${soldPct}%` }}
+                />
+              </div>
+            </div>
+
             <div className="space-y-3 text-sm">
               <div className="flex items-start gap-3">
                 <CalendarDays className="mt-0.5 size-4 text-muted-foreground" />
@@ -206,6 +270,29 @@ export function EventDetailView({ event }: { event: Event }) {
           </div>
         </aside>
       </div>
+
+      <div className="h-20 lg:hidden" />
+
+      {!disabled ? (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur-xl lg:hidden">
+          <div className="pb-safe mx-auto flex w-full max-w-6xl items-center gap-3 px-5 pt-3 sm:px-8">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold tabular-nums">
+                {currency(current.price)}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  / ticket
+                </span>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {current.seatsAvailable} seats left · {startsIn(current.startsAt)}
+              </p>
+            </div>
+            <Button size="lg" onClick={() => setOpen(true)}>
+              <Ticket /> Book tickets
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <BookDialog
         event={current}
