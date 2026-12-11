@@ -97,6 +97,29 @@ After the functional tests, a UI/UX pass added and re-verified:
 
 All screens were re-captured in dark and light themes at desktop and mobile widths with no layout regressions, and `bun run typecheck` continues to pass.
 
+## Admin redirect bug fix
+
+**Report:** Opening `/admin` bounced a signed-in organiser to `/login`.
+
+**Cause:** The auth provider treated *any* failure of `GET /api/auth/me` as "signed out" — clearing the stored token and setting the user to `null`. The admin guard then saw `!user` and redirected. A temporary network blip, a 5xx, or a database hiccup was enough to log a valid organiser out. A second hole existed when `localStorage` was blocked (sandboxed iframe): reading the token could throw and leave `loading` stuck.
+
+**Fix:**
+
+- `auth-provider.tsx` now only clears the token on a genuine `401`. Transient errors are retried 3× with backoff, then surfaced via a new `authError` flag **without** discarding the session, plus a `refresh()` to retry.
+- `api-client.ts` wraps `localStorage` in try/catch and keeps an in-memory token fallback for privacy modes / sandboxed iframes.
+- `admin-view.tsx` guards redirect only when `!user && !authError`, and now shows a **"Couldn't verify your session"** retry screen (instead of redirecting) plus a clearer non-admin guard with a **"Sign in as organiser"** action.
+- `bookings-view.tsx` uses the same `authError`-aware guard and retry screen.
+
+**Verification (headless Chrome, CDP):**
+
+| # | Scenario | Expected | Result |
+| --- | --- | --- | --- |
+| 1 | Valid admin token → `/admin` | Console loads, no redirect | ✅ |
+| 2 | Attendee token → `/admin` | "Organiser access only" guard + switch button | ✅ |
+| 3 | Valid admin token, `/api/auth/me` forced to `500` | Retry screen, no logout/redirect | ✅ |
+
+`bun run typecheck` passes.
+
 ## Known gaps
 
 - No automated test runner is configured; the checks above are scripted HTTP assertions.

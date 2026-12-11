@@ -12,17 +12,35 @@ export class ApiClientError extends Error {
   }
 }
 
+// Storage can throw in sandboxed iframes / privacy modes. Never let that break
+// auth — fall back to an in-memory token for the session.
+let memoryToken: string | null = null;
+
 export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  if (typeof window === "undefined") return memoryToken;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return memoryToken;
+  }
 }
 
 export function setToken(token: string) {
-  window.localStorage.setItem(TOKEN_KEY, token);
+  memoryToken = token;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    // ignore — memory fallback keeps the session working
+  }
 }
 
 export function clearToken() {
-  window.localStorage.removeItem(TOKEN_KEY);
+  memoryToken = null;
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 type RequestOptions = Omit<RequestInit, "body"> & { body?: unknown };

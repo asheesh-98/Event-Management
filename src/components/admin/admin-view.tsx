@@ -17,6 +17,7 @@ import {
   Ticket,
   Trash2,
   Users,
+  WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Event } from "@/lib/types";
@@ -73,7 +74,7 @@ import {
 
 export function AdminView() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, authError, refresh, logout } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,8 +91,8 @@ export function AdminView() {
   const [sort, setSort] = useState("date");
 
   useEffect(() => {
-    if (!authLoading && !user) router.replace("/login?next=/admin");
-  }, [authLoading, user, router]);
+    if (!authLoading && !authError && !user) router.replace("/login?next=/admin");
+  }, [authLoading, authError, user, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -228,6 +229,32 @@ export function AdminView() {
     }
   }
 
+  if (!authLoading && authError && !user) {
+    return (
+      <div className="flex min-h-screen flex-col">
+        <SiteHeader />
+        <main className="flex flex-1 items-center justify-center px-5 py-20">
+          <div className="max-w-sm text-center">
+            <div className="mx-auto grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+              <WifiOff className="size-5" />
+            </div>
+            <h1 className="mt-4 font-display text-3xl">
+              Couldn&apos;t verify your session
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              We couldn&apos;t reach the server to confirm your sign-in. Your
+              session is still saved — check your connection and try again.
+            </p>
+            <Button className="mt-6" onClick={() => refresh()}>
+              <RefreshCw /> Retry
+            </Button>
+          </div>
+        </main>
+        <SiteFooter />
+      </div>
+    );
+  }
+
   if (!authLoading && user && user.role !== "admin") {
     return (
       <div className="flex min-h-screen flex-col">
@@ -241,12 +268,22 @@ export function AdminView() {
               Organiser access only
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              This console is for event organisers. Sign in with an organiser
-              account to manage events.
+              This console is for event organisers. You&apos;re signed in as an
+              attendee — switch accounts to manage events.
             </p>
-            <Button asChild className="mt-6">
-              <Link href="/events">Back to events</Link>
-            </Button>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <Button
+                onClick={() => {
+                  logout();
+                  router.push("/login?next=/admin");
+                }}
+              >
+                Sign in as organiser
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/events">Back to events</Link>
+              </Button>
+            </div>
           </div>
         </main>
         <SiteFooter />

@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Ticket,
   TicketX,
+  WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Booking } from "@/lib/types";
@@ -52,7 +53,7 @@ function canCancel(booking: Booking) {
 
 export function BookingsView() {
   const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, authError, refresh } = useAuth();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +61,9 @@ export function BookingsView() {
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !user) router.replace("/login?next=/bookings");
-  }, [authLoading, user, router]);
+    if (!authLoading && !authError && !user)
+      router.replace("/login?next=/bookings");
+  }, [authLoading, authError, user, router]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -127,7 +129,7 @@ export function BookingsView() {
     }
   }
 
-  const showSkeleton = authLoading || (loading && bookings.length === 0);
+  const showSkeleton = authLoading || authError || (loading && bookings.length === 0);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -164,7 +166,21 @@ export function BookingsView() {
             </div>
           </div>
 
-          {error ? (
+          {authError ? (
+            <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+              <WifiOff className="size-6 text-muted-foreground" />
+              <div>
+                <p className="font-display text-xl">Couldn&apos;t verify your session</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  We couldn&apos;t reach the server. Your tickets are safe — try
+                  again in a moment.
+                </p>
+              </div>
+              <Button variant="outline" onClick={() => refresh()}>
+                <RefreshCw /> Retry
+              </Button>
+            </div>
+          ) : error ? (
             <div className="mt-8 flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
               <p className="text-sm text-muted-foreground">{error}</p>
               <Button variant="outline" onClick={load}>
