@@ -19,9 +19,27 @@ export const registerSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters."),
 });
 
+export const organiserRegisterSchema = registerSchema.extend({
+  inviteCode: z.string().trim().min(1, "Enter your organiser invite code."),
+});
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address."),
   password: z.string().min(1, "Enter your password."),
+});
+
+export const profileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters.")
+    .max(80, "Name is too long."),
+  email: z.string().trim().toLowerCase().email("Enter a valid email address."),
+});
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1, "Enter your current password."),
+  newPassword: z.string().min(6, "New password must be at least 6 characters."),
 });
 
 const eventBase = z.object({

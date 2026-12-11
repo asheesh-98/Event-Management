@@ -43,3 +43,49 @@ export type AuthResponse = {
 };
 
 export type ApiErrorBody = { error?: string };
+
+export type AdminBooking = Booking & {
+  user: { id: string; name: string; email: string };
+};
+
+export type AdminEvent = Event & { bookingCount: number };
+
+export type AdminCustomer = {
+  id: string;
+  name: string;
+  email: string;
+  role: "user" | "admin";
+  createdAt: string;
+  bookings: number;
+  tickets: number;
+  spent: number;
+  lastBookedAt: string | null;
+};
+
+export type AdminOverview = {
+  totals: {
+    events: number;
+    upcoming: number;
+    bookings: number;
+    confirmedBookings: number;
+    cancelledBookings: number;
+    ticketsSold: number;
+    revenue: number;
+    customers: number;
+    capacity: number;
+    seatsAvailable: number;
+    sellThrough: number;
+  };
+  recentBookings: AdminBooking[];
+  topEvents: Array<{
+    id: string;
+    name: string;
+    code: string;
+    category: Category;
+    startsAt: string;
+    seatsTotal: number;
+    seatsAvailable: number;
+    ticketsSold: number;
+    revenue: number;
+  }>;
+};

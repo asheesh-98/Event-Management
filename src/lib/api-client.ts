@@ -97,6 +97,18 @@ export function register(name: string, email: string, password: string) {
   });
 }
 
+export function organiserRegister(
+  name: string,
+  email: string,
+  password: string,
+  inviteCode: string,
+) {
+  return apiFetch<AuthResponse>("/api/auth/organiser/register", {
+    method: "POST",
+    body: { name, email, password, inviteCode },
+  });
+}
+
 export function fetchMe() {
   return apiFetch<{ user: User }>("/api/auth/me");
 }

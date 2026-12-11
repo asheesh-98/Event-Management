@@ -16,6 +16,7 @@ import {
   fetchMe,
   getToken,
   login as apiLogin,
+  organiserRegister as apiOrganiserRegister,
   register as apiRegister,
   setToken,
 } from "@/lib/api-client";
@@ -26,6 +27,12 @@ type AuthContextValue = {
   authError: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
+  organiserRegister: (
+    name: string,
+    email: string,
+    password: string,
+    inviteCode: string,
+  ) => Promise<User>;
   logout: () => void;
   refresh: () => Promise<void>;
 };
@@ -125,13 +132,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthError(false);
   }, []);
 
+  const organiserRegister = useCallback(
+    async (name: string, email: string, password: string, inviteCode: string) => {
+      const result = await apiOrganiserRegister(
+        name,
+        email,
+        password,
+        inviteCode,
+      );
+      setToken(result.token);
+      setUser(result.user);
+      setAuthError(false);
+      return result.user;
+    },
+    [],
+  );
+
   const refresh = useCallback(async () => {
     await load();
   }, [load]);
 
   const value = useMemo(
-    () => ({ user, loading, authError, login, register, logout, refresh }),
-    [user, loading, authError, login, register, logout, refresh],
+    () => ({
+      user,
+      loading,
+      authError,
+      login,
+      register,
+      organiserRegister,
+      logout,
+      refresh,
+    }),
+    [
+      user,
+      loading,
+      authError,
+      login,
+      register,
+      organiserRegister,
+      logout,
+      refresh,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

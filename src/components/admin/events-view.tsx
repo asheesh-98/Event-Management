@@ -1,0 +1,600 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  Armchair,
+  CalendarDays,
+  ExternalLink,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Ticket,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { AdminEvent, Event } from "@/lib/types";
+import { CATEGORIES } from "@/lib/types";
+import { CATEGORY_META } from "@/lib/categories";
+import { apiFetch, ApiClientError } from "@/lib/api-client";
+import { currency, formatDay, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { EventCover } from "@/components/event-cover";
+import { EventFormDialog } from "./event-form-dialog";
+import { PageHeader, StatCard } from "./page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+export function EventsView() {
+  const [events, setEvents] = useState<AdminEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Event | null>(null);
+  const [seatsTarget, setSeatsTarget] = useState<AdminEvent | null>(null);
+  const [seatsValue, setSeatsValue] = useState("50");
+  const [addingSeats, setAddingSeats] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AdminEvent | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("date");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetch<{ events: AdminEvent[] }>("/api/admin/events");
+      setEvents(data.events);
+    } catch (err) {
+      setError(
+        err instanceof ApiClientError
+          ? err.message
+          : "We couldn't load the events.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const stats = useMemo(() => {
+    const capacity = events.reduce((sum, e) => sum + e.seatsTotal, 0);
+    const available = events.reduce((sum, e) => sum + e.seatsAvailable, 0);
+    const sold = capacity - available;
+    return {
+      events: events.length,
+      sold,
+      available,
+      sellThrough: capacity > 0 ? Math.round((sold / capacity) * 100) : 0,
+    };
+  }, [events]);
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = events.filter((event) => {
+      const matchesTerm =
+        !term ||
+        [event.name, event.venue, event.code].some((field) =>
+          field.toLowerCase().includes(term),
+        );
+      const matchesCategory = category === "all" || event.category === category;
+      return matchesTerm && matchesCategory;
+    });
+    switch (sort) {
+      case "price":
+        list.sort((a, b) => b.price - a.price);
+        break;
+      case "seats":
+        list.sort((a, b) => a.seatsAvailable - b.seatsAvailable);
+        break;
+      case "bookings":
+        list.sort((a, b) => b.bookingCount - a.bookingCount);
+        break;
+      default:
+        list.sort(
+          (a, b) =>
+            new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+        );
+    }
+    return list;
+  }, [events, search, category, sort]);
+
+  const filtersActive = search.trim() !== "" || category !== "all";
+
+  function openCreate() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function openEdit(event: AdminEvent) {
+    setEditing(event);
+    setFormOpen(true);
+  }
+
+  function handleSaved(saved: Event, mode: "create" | "update") {
+    setEvents((prev) => {
+      if (mode === "create") {
+        return [...prev, { ...saved, bookingCount: 0 }].sort(
+          (a, b) =>
+            new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+        );
+      }
+      return prev.map((e) =>
+        e.id === saved.id ? { ...saved, bookingCount: e.bookingCount } : e,
+      );
+    });
+  }
+
+  async function addSeats() {
+    if (!seatsTarget) return;
+    const seats = Number(seatsValue);
+    if (!Number.isInteger(seats) || seats < 1) {
+      toast.error("Enter a whole number of at least 1.");
+      return;
+    }
+    setAddingSeats(true);
+    try {
+      const result = await apiFetch<{ event: Event }>(
+        `/api/events/${seatsTarget.id}/add-seats`,
+        { method: "POST", body: { seats } },
+      );
+      setEvents((prev) =>
+        prev.map((e) =>
+          e.id === result.event.id
+            ? { ...result.event, bookingCount: e.bookingCount }
+            : e,
+        ),
+      );
+      toast.success("Seats added", {
+        description: `${seats} seats added to ${result.event.name}.`,
+      });
+      setSeatsTarget(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add seats.");
+    } finally {
+      setAddingSeats(false);
+    }
+  }
+
+  async function deleteEvent() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await apiFetch<{ ok: boolean }>(`/api/events/${deleteTarget.id}`, {
+        method: "DELETE",
+      });
+      setEvents((prev) => prev.filter((e) => e.id !== deleteTarget.id));
+      toast.success("Event deleted", { description: deleteTarget.name });
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not delete the event.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Catalogue"
+        title="Events"
+        description="Publish events, top up seats and keep everything on sale."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={load}
+              disabled={loading}
+              aria-label="Refresh events"
+            >
+              <RefreshCw className={cn(loading && "animate-spin")} />
+            </Button>
+            <Button onClick={openCreate}>
+              <Plus /> New event
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          icon={<CalendarDays />}
+          label="Events"
+          value={stats.events}
+        />
+        <StatCard icon={<Ticket />} label="Seats sold" value={stats.sold} />
+        <StatCard
+          icon={<Users />}
+          label="Seats available"
+          value={stats.available}
+        />
+        <StatCard
+          icon={<Armchair />}
+          label="Sell-through"
+          value={`${stats.sellThrough}%`}
+          tone="primary"
+        />
+      </div>
+
+      <div>
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            All events
+          </h2>
+          {!loading ? (
+            <span className="text-xs text-muted-foreground">
+              {filtersActive
+                ? `${visible.length} of ${events.length}`
+                : `${events.length} event${events.length === 1 ? "" : "s"}`}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name, venue or code"
+              aria-label="Search your events"
+              className="h-10 pl-9"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger
+                className="h-10 w-[9.5rem]"
+                aria-label="Filter by category"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">All categories</SelectItem>
+                {CATEGORIES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {CATEGORY_META[value].label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={sort} onValueChange={setSort}>
+              <SelectTrigger className="h-10 w-[8.5rem]" aria-label="Sort events">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="date">Soonest</SelectItem>
+                <SelectItem value="bookings">Most booked</SelectItem>
+                <SelectItem value="price">Price</SelectItem>
+                <SelectItem value="seats">Seats left</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {error ? (
+          <div className="mt-4 flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+            <p className="text-sm text-muted-foreground">{error}</p>
+            <Button variant="outline" onClick={load}>
+              <RefreshCw /> Try again
+            </Button>
+          </div>
+        ) : loading ? (
+          <div className="mt-4 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+            ))}
+          </div>
+        ) : events.length === 0 ? (
+          <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+            <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+              <CalendarDays className="size-5" />
+            </div>
+            <h3 className="mt-4 font-display text-2xl">No events on sale</h3>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+              Publish your first event to start selling tickets.
+            </p>
+            <Button className="mt-6" onClick={openCreate}>
+              <Plus /> Create an event
+            </Button>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+            <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+              <Search className="size-5" />
+            </div>
+            <h3 className="mt-4 font-display text-2xl">No events match</h3>
+            <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+              Try another search term or category, or clear the filters.
+            </p>
+            <Button
+              variant="outline"
+              className="mt-6"
+              onClick={() => {
+                setSearch("");
+                setCategory("all");
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <div className="divide-y">
+              {visible.map((event) => {
+                const pct = Math.min(
+                  100,
+                  Math.round(
+                    ((event.seatsTotal - event.seatsAvailable) /
+                      Math.max(1, event.seatsTotal)) *
+                      100,
+                  ),
+                );
+                const soldOut = event.seatsAvailable <= 0;
+                const low = !soldOut && event.seatsAvailable <= 10;
+                const past = new Date(event.startsAt).getTime() < Date.now();
+                return (
+                  <div
+                    key={event.id}
+                    className="flex flex-col gap-4 p-4 transition-colors hover:bg-secondary/30 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <EventCover
+                        event={event}
+                        compact
+                        className="size-16 shrink-0 rounded-xl"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[0.7rem] tracking-wide text-muted-foreground">
+                            {event.code}
+                          </span>
+                          <Badge
+                            className={cn(
+                              "border-0",
+                              CATEGORY_META[event.category].badge,
+                            )}
+                          >
+                            {CATEGORY_META[event.category].label}
+                          </Badge>
+                          {past ? (
+                            <Badge className="border-0 bg-secondary text-muted-foreground">
+                              Past
+                            </Badge>
+                          ) : soldOut ? (
+                            <Badge className="border-0 bg-destructive/10 text-destructive">
+                              Sold out
+                            </Badge>
+                          ) : low ? (
+                            <Badge className="border-0 bg-primary/12 text-primary">
+                              Low stock
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 truncate font-medium">
+                          {event.name}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {formatDay(event.startsAt)} ·{" "}
+                          {formatTime(event.startsAt)} · {event.venue}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-6 sm:justify-end">
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">Price</p>
+                        <p className="text-sm font-semibold tabular-nums">
+                          {currency(event.price)}
+                        </p>
+                      </div>
+
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">
+                          Bookings
+                        </p>
+                        <p className="text-sm font-semibold tabular-nums">
+                          {event.bookingCount}
+                        </p>
+                      </div>
+
+                      <div className="w-32">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Seats</span>
+                          <span className="font-medium tabular-nums">
+                            {event.seatsAvailable}/{event.seatsTotal}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className={cn(
+                              "h-full rounded-full",
+                              soldOut ? "bg-destructive" : "bg-primary",
+                            )}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Actions for ${event.name}`}
+                          >
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuItem onSelect={() => openEdit(event)}>
+                            <Pencil /> Edit event
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setSeatsValue("50");
+                              setSeatsTarget(event);
+                            }}
+                          >
+                            <Armchair /> Add seats
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link
+                              href={`/events/${event.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <ExternalLink /> View public page
+                            </Link>
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => setDeleteTarget(event)}
+                          >
+                            <Trash2 /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <EventFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        event={editing}
+        onSaved={handleSaved}
+      />
+
+      <Dialog
+        open={seatsTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !addingSeats) setSeatsTarget(null);
+        }}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display text-2xl">Add seats</DialogTitle>
+            <DialogDescription>
+              {seatsTarget
+                ? `${seatsTarget.name} currently has ${seatsTarget.seatsAvailable} of ${seatsTarget.seatsTotal} seats available.`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="add-seats">Seats to add</Label>
+              <Input
+                id="add-seats"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={seatsValue}
+                onChange={(e) => setSeatsValue(e.target.value)}
+              />
+            </div>
+            <Button className="w-full" onClick={addSeats} disabled={addingSeats}>
+              {addingSeats ? (
+                <>
+                  <Loader2 className="animate-spin" /> Adding…
+                </>
+              ) : (
+                <>
+                  <Plus /> Add seats
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setDeleteTarget(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget
+                ? `${deleteTarget.name} will be removed from sale. Events with existing bookings can't be deleted.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Keep event</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                deleteEvent();
+              }}
+              disabled={deleting}
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="animate-spin" /> Deleting…
+                </>
+              ) : (
+                "Delete event"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
