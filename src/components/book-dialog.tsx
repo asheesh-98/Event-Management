@@ -9,6 +9,7 @@ import {
   MapPin,
   Minus,
   Plus,
+  ShieldCheck,
   Ticket,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -111,7 +112,13 @@ export function BookDialog({
             </div>
           </div>
         ) : (
-          <div className="space-y-5 p-6 pt-4">
+          <form
+            className="space-y-5 p-6 pt-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!submitting && !soldOut && !started) handleBook();
+            }}
+          >
             <div className="space-y-2 rounded-xl border bg-muted/40 p-4 text-sm">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <CalendarDays className="size-4" />
@@ -134,6 +141,7 @@ export function BookDialog({
               </div>
               <div className="flex items-center gap-1 rounded-full border p-1">
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon-sm"
                   className="rounded-full"
@@ -147,6 +155,7 @@ export function BookDialog({
                   {tickets}
                 </span>
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon-sm"
                   className="rounded-full"
@@ -161,17 +170,27 @@ export function BookDialog({
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t pt-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Total</p>
-                <p className="font-display text-3xl leading-none tabular-nums">
-                  {currency(total)}
-                </p>
+            <div className="space-y-1.5 rounded-xl border bg-muted/30 px-4 py-3 text-sm">
+              <div className="flex items-center justify-between text-muted-foreground">
+                <span>
+                  {currency(event.price)} × {tickets} ticket
+                  {tickets === 1 ? "" : "s"}
+                </span>
+                <span className="tabular-nums">{currency(total)}</span>
               </div>
-              <p className="max-w-[9rem] text-right text-xs text-muted-foreground">
-                Free cancellation until the event starts.
-              </p>
+              <div className="flex items-center justify-between font-medium">
+                <span>Total</span>
+                <span className="font-display text-3xl leading-none tabular-nums">
+                  {currency(total)}
+                </span>
+              </div>
             </div>
+
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+              <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+              Free cancellation until the event starts. Your seats return to
+              availability instantly.
+            </p>
 
             {error ? (
               <p
@@ -184,10 +203,10 @@ export function BookDialog({
             ) : null}
 
             <Button
+              type="submit"
               className="w-full"
               size="lg"
               disabled={submitting || soldOut || started}
-              onClick={handleBook}
             >
               {submitting ? (
                 <>
@@ -207,7 +226,7 @@ export function BookDialog({
               {event.seatsAvailable} seat
               {event.seatsAvailable === 1 ? "" : "s"} currently available
             </p>
-          </div>
+          </form>
         )}
       </DialogContent>
     </Dialog>

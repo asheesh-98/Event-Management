@@ -83,6 +83,20 @@ Issues found and fixed during review:
 2. **Seed times in the wrong timezone** — event times were generated in server-local time; rewrote seeding to compute IST wall-clock times and re-seeded.
 3. **Cluttered small covers** — fallback cover art was illegible at 56 px in the admin list; added a `compact` variant that hides the oversized icon and code label.
 
+## UX polish pass
+
+After the functional tests, a UI/UX pass added and re-verified:
+
+- Events listing: sort control, collapsible advanced filters, removable active-filter chips, and in-place refetch (no skeleton flash) with an "Updating…" indicator.
+- Event detail: share link, add-to-calendar (`.ics`), seat-utilisation meter, and a mobile sticky booking bar.
+- Booking dialog: live price breakdown and Enter-to-confirm via a real form.
+- My bookings: dashed ticket-stub divider, add-to-calendar for upcoming tickets, and copy-reference button.
+- Sign-in: demo accounts now sign in with one click.
+- Organiser console: search, category filter, sort, sell-through stat card, sold-out/low-stock badges, coloured progress bars, and a "View public page" action.
+- Global: gentle entrance motion with `prefers-reduced-motion` respected, smooth scrolling, and mobile safe-area padding.
+
+All screens were re-captured in dark and light themes at desktop and mobile widths with no layout regressions, and `bun run typecheck` continues to pass.
+
 ## Known gaps
 
 - No automated test runner is configured; the checks above are scripted HTTP assertions.

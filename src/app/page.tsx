@@ -86,7 +86,7 @@ export default function HomePage() {
             className="pointer-events-none absolute -top-40 -right-32 size-[34rem] rounded-full bg-primary/20 blur-[120px]"
           />
           <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:py-24">
-            <div className="max-w-xl">
+            <div className="max-w-xl animate-rise">
               <Badge className="mb-6 gap-1.5 border border-border bg-card text-muted-foreground">
                 <Sparkles className="text-primary" />
                 {events.length > 0
@@ -158,7 +158,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="relative">
+            <div className="relative animate-fade">
               {loading ? (
                 <Skeleton className="aspect-[4/5] w-full rounded-3xl lg:ml-auto lg:max-w-sm" />
               ) : featured ? (
@@ -255,7 +255,7 @@ export default function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-10 grid animate-fade gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {upcoming.map((event) => (
                 <EventCard key={event.id} event={event} />
               ))}
