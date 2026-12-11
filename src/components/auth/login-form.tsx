@@ -152,7 +152,12 @@ export function LoginForm() {
           </p>
         ) : null}
 
-        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={submitting || demoLoading !== null}
+        >
           {submitting ? (
             <>
               <Loader2 className="animate-spin" /> Signing in…
@@ -174,21 +179,35 @@ export function LoginForm() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => fillDemo("attendee")}
+            disabled={submitting || demoLoading !== null}
+            onClick={() => signInDemo("attendee")}
           >
-            Attendee
+            {demoLoading === "attendee" ? (
+              <>
+                <Loader2 className="animate-spin" /> Signing in…
+              </>
+            ) : (
+              "Attendee"
+            )}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => fillDemo("organiser")}
+            disabled={submitting || demoLoading !== null}
+            onClick={() => signInDemo("organiser")}
           >
-            Organiser
+            {demoLoading === "organiser" ? (
+              <>
+                <Loader2 className="animate-spin" /> Signing in…
+              </>
+            ) : (
+              "Organiser"
+            )}
           </Button>
         </div>
         <p className="mt-2 text-[0.7rem] text-muted-foreground">
-          Fills the form — then press Sign in.
+          One click signs you in with a demo account.
         </p>
       </div>
     </AuthShell>

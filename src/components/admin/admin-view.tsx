@@ -6,18 +6,21 @@ import Link from "next/link";
 import {
   Armchair,
   CalendarDays,
+  ExternalLink,
   LayoutDashboard,
   Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
   RefreshCw,
+  Search,
   Ticket,
   Trash2,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Event } from "@/lib/types";
+import { CATEGORIES } from "@/lib/types";
 import { CATEGORY_META } from "@/lib/categories";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import {
@@ -36,6 +39,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,6 +85,9 @@ export function AdminView() {
   const [addingSeats, setAddingSeats] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("date");
 
   useEffect(() => {
     if (!authLoading && !user) router.replace("/login?next=/admin");
@@ -104,12 +117,45 @@ export function AdminView() {
   const stats = useMemo(() => {
     const capacity = events.reduce((sum, e) => sum + e.seatsTotal, 0);
     const available = events.reduce((sum, e) => sum + e.seatsAvailable, 0);
+    const sold = capacity - available;
     return {
       events: events.length,
-      sold: capacity - available,
+      sold,
       available,
+      sellThrough:
+        capacity > 0 ? Math.round((sold / capacity) * 100) : 0,
     };
   }, [events]);
+
+  const visible = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = events.filter((event) => {
+      const matchesTerm =
+        !term ||
+        [event.name, event.venue, event.code].some((field) =>
+          field.toLowerCase().includes(term),
+        );
+      const matchesCategory =
+        category === "all" || event.category === category;
+      return matchesTerm && matchesCategory;
+    });
+    switch (sort) {
+      case "price":
+        list.sort((a, b) => b.price - a.price);
+        break;
+      case "seats":
+        list.sort((a, b) => a.seatsAvailable - b.seatsAvailable);
+        break;
+      default:
+        list.sort(
+          (a, b) =>
+            new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
+        );
+    }
+    return list;
+  }, [events, search, category, sort]);
+
+  const filtersActive = search.trim() !== "" || category !== "all";
 
   function openCreate() {
     setEditing(null);
@@ -241,7 +287,7 @@ export function AdminView() {
             </div>
           </div>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               icon={<CalendarDays />}
               label="Upcoming events"
@@ -257,6 +303,11 @@ export function AdminView() {
               label="Seats available"
               value={stats.available}
             />
+            <StatCard
+              icon={<LayoutDashboard />}
+              label="Sell-through"
+              value={`${stats.sellThrough}%`}
+            />
           </div>
 
           <div className="mt-10">
@@ -266,9 +317,55 @@ export function AdminView() {
               </h2>
               {!loading ? (
                 <span className="text-xs text-muted-foreground">
-                  {events.length} event{events.length === 1 ? "" : "s"}
+                  {filtersActive
+                    ? `${visible.length} of ${events.length}`
+                    : `${events.length} event${events.length === 1 ? "" : "s"}`}
                 </span>
               ) : null}
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search by name, venue or code"
+                  aria-label="Search your events"
+                  className="h-10 pl-9"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger
+                    className="h-10 w-[9.5rem]"
+                    aria-label="Filter by category"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="all">All categories</SelectItem>
+                    {CATEGORIES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {CATEGORY_META[value].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={sort} onValueChange={setSort}>
+                  <SelectTrigger
+                    className="h-10 w-[8.5rem]"
+                    aria-label="Sort events"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="date">Soonest</SelectItem>
+                    <SelectItem value="price">Price</SelectItem>
+                    <SelectItem value="seats">Seats left</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {error ? (
@@ -299,13 +396,46 @@ export function AdminView() {
                   <Plus /> Create an event
                 </Button>
               </div>
+            ) : visible.length === 0 ? (
+              <div className="mt-4 flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+                <div className="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground">
+                  <Search className="size-5" />
+                </div>
+                <h3 className="mt-4 font-display text-2xl">
+                  No events match
+                </h3>
+                <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+                  Try another search term or category, or clear the filters.
+                </p>
+                <Button
+                  variant="outline"
+                  className="mt-6"
+                  onClick={() => {
+                    setSearch("");
+                    setCategory("all");
+                  }}
+                >
+                  Clear filters
+                </Button>
+              </div>
             ) : (
               <div className="mt-4 overflow-hidden rounded-2xl border bg-card shadow-sm">
                 <div className="divide-y">
-                  {events.map((event) => (
+                  {visible.map((event) => {
+                    const pct = Math.min(
+                      100,
+                      Math.round(
+                        ((event.seatsTotal - event.seatsAvailable) /
+                          Math.max(1, event.seatsTotal)) *
+                          100,
+                      ),
+                    );
+                    const soldOut = event.seatsAvailable <= 0;
+                    const low = !soldOut && event.seatsAvailable <= 10;
+                    return (
                     <div
                       key={event.id}
-                      className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
+                      className="flex flex-col gap-4 p-4 transition-colors hover:bg-secondary/30 sm:flex-row sm:items-center"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <EventCover
@@ -326,6 +456,15 @@ export function AdminView() {
                             >
                               {CATEGORY_META[event.category].label}
                             </Badge>
+                            {soldOut ? (
+                              <Badge className="border-0 bg-destructive/10 text-destructive">
+                                Sold out
+                              </Badge>
+                            ) : low ? (
+                              <Badge className="border-0 bg-primary/12 text-primary">
+                                Low stock
+                              </Badge>
+                            ) : null}
                           </div>
                           <p className="mt-0.5 truncate font-medium">
                             {event.name}
@@ -356,17 +495,11 @@ export function AdminView() {
                           </div>
                           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-secondary">
                             <div
-                              className="h-full rounded-full bg-primary"
-                              style={{
-                                width: `${Math.min(
-                                  100,
-                                  Math.round(
-                                    ((event.seatsTotal - event.seatsAvailable) /
-                                      Math.max(1, event.seatsTotal)) *
-                                      100,
-                                  ),
-                                )}%`,
-                              }}
+                              className={cn(
+                                "h-full rounded-full",
+                                soldOut ? "bg-destructive" : "bg-primary",
+                              )}
+                              style={{ width: `${pct}%` }}
                             />
                           </div>
                         </div>
@@ -393,6 +526,15 @@ export function AdminView() {
                             >
                               <Armchair /> Add seats
                             </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link
+                                href={`/events/${event.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                <ExternalLink /> View public page
+                              </Link>
+                            </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               variant="destructive"
@@ -404,7 +546,8 @@ export function AdminView() {
                         </DropdownMenu>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -514,10 +657,10 @@ function StatCard({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: number;
+  value: number | string;
 }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-sm">
+    <div className="rounded-2xl border bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-center gap-2 text-muted-foreground">
         <span className="grid size-8 place-items-center rounded-full bg-secondary [&_svg]:size-4">
           {icon}
@@ -525,7 +668,7 @@ function StatCard({
         <span className="text-xs font-medium">{label}</span>
       </div>
       <p className="mt-3 font-display text-4xl leading-none tabular-nums">
-        {value.toLocaleString("en-IN")}
+        {typeof value === "number" ? value.toLocaleString("en-IN") : value}
       </p>
     </div>
   );

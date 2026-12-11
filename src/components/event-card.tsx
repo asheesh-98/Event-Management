@@ -79,6 +79,7 @@ export function EventCard({ event }: { event: Event }) {
               variant={disabled ? "secondary" : "default"}
               disabled={disabled}
               onClick={() => setOpen(true)}
+              aria-label={`Book tickets for ${current.name}`}
               className="min-w-[88px]"
             >
               {started ? "Started" : soldOut ? "Sold out" : "Book"}
