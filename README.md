@@ -11,8 +11,8 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 - **Discovery** — searchable event listing with category filters, price range and date range, plus sorting (soonest, price, name). Filters collapse into a panel, active filters show as removable chips, and results update in place without flashing.
 - **Booking** — transactional seat decrement, 20-ticket cap, no booking for past events, cancel with automatic seat return. The booking dialog shows a live price breakdown and supports Enter-to-confirm.
 - **Accounts** — register / sign in with hashed passwords and JWT bearer tokens; sessions persist across reloads. Demo accounts sign in with one click. Sessions are resilient: only a real `401` signs you out, while transient network or server errors retry with backoff and show a retry prompt instead of dropping you.
-- **Organiser console** — a full, separate back office at `/admin` with its own sign-in and sign-up: a dashboard (revenue, tickets, sell-through, recent bookings, top events), event management (create, edit, delete, restock), a searchable bookings ledger with organiser-side cancellation, an attendees directory ranked by spend, and account settings (profile + password).
-- **Organiser auth** — organisers sign in at `/admin/login` and self-register at `/admin/register` with an invite code. The attendee and organiser flows stay separate: attendee credentials are rejected on the console login, and non-organisers who open `/admin` see a clear guard instead of a broken page.
+- **Organiser console** — a full, separate back office at `/admin` with its own sign-in: a dashboard (revenue, tickets, sell-through, recent bookings, top events), event management (create, edit, delete, restock), a searchable bookings ledger with organiser-side cancellation, an attendees directory ranked by spend, and account settings (profile + password).
+- **Organiser auth** — organisers sign in at `/admin/login`. There is no public organiser sign-up: admin accounts are provisioned only by the seed script, so nobody can register as an admin through the API. The attendee and organiser flows stay separate: attendee credentials are rejected on the console login, and non-organisers who open `/admin` see a clear guard instead of a broken page.
 - **Tickets in hand** — add any event or booking to your calendar (`.ics`), copy a booking reference, share an event link, and see a live seat meter.
 - **Design system** — warm light theme and deep navy dark theme (dark by default), Instrument Serif display type, category-tinted cover art, toast feedback, skeleton loaders, empty and error states, dialogs for every destructive action, subtle entrance motion, and a mobile sticky booking bar.
 - **Responsive** — verified at 390 px (mobile), 768 px (tablet) and 1280 px (desktop).
@@ -31,17 +31,17 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 | --- | --- |
 | ![Bookings](docs/screenshots/admin-bookings.png) | ![Attendees](docs/screenshots/admin-attendees.png) |
 
-| Organiser sign in | Organiser sign up |
+| Organiser sign in | Settings |
 | --- | --- |
-| ![Organiser login](docs/screenshots/organiser-login.png) | ![Organiser register](docs/screenshots/organiser-register.png) |
+| ![Organiser login](docs/screenshots/organiser-login.png) | ![Settings](docs/screenshots/admin-settings.png) |
 
-| Settings | My bookings |
+| My bookings | Attendee sign in |
 | --- | --- |
-| ![Settings](docs/screenshots/admin-settings.png) | ![Bookings](docs/screenshots/my-bookings.png) |
+| ![Bookings](docs/screenshots/my-bookings.png) | ![Login](docs/screenshots/login.png) |
 
-| Attendee sign in | Mobile events |
+| Mobile events | |
 | --- | --- |
-| ![Login](docs/screenshots/login.png) | ![Mobile](docs/screenshots/mobile-events.png) |
+| ![Mobile](docs/screenshots/mobile-events.png) | |
 
 ## Tech stack
 
@@ -60,10 +60,9 @@ Copy `.env.example` (or create `.env`) and provide:
 ```dotenv
 DATABASE_URL=postgresql://...
 JWT_SECRET=...
-ORGANISER_INVITE_CODE=LUMA-ORGANISER
 ```
 
-`DATABASE_URL` points at a Postgres database; `JWT_SECRET` signs auth tokens; `ORGANISER_INVITE_CODE` is the code required to create a new organiser account at `/admin/register` (defaults to `LUMA-ORGANISER` when unset).
+`DATABASE_URL` points at a Postgres database; `JWT_SECRET` signs auth tokens. Organiser (admin) accounts are provisioned only by the seed script — there is no public sign-up endpoint.
 
 ### 2. Install, migrate, seed
 
@@ -89,21 +88,20 @@ The app is served at `http://localhost:4000`.
 | Organiser (admin) | `admin@luma.events` | `Admin@12345` |
 | Attendee | `demo@luma.events` | `Demo@12345` |
 
-The attendee login screen has one-click **Attendee** / **Organiser** demo buttons; the organiser console at `/admin/login` has a one-click **demo organiser** button. New organisers self-register at `/admin/register` using the invite code above.
+The attendee login screen has one-click **Attendee** / **Organiser** demo buttons; the organiser console at `/admin/login` has a one-click **demo organiser** button. The admin/organiser account is created only by `bun run db:seed`; there is no public organiser registration.
 
 ### Organiser console routes
 
 | Route | Purpose |
 | --- | --- |
 | `/admin/login` | Organiser sign in (separate from attendee sign in) |
-| `/admin/register` | Create an organiser account with an invite code |
 | `/admin` | Dashboard — revenue, tickets, sell-through, recent bookings, top events |
 | `/admin/events` | Event catalogue — create, edit, delete, restock, filter, sort |
 | `/admin/bookings` | Bookings ledger — search, filter by status, cancel a booking |
 | `/admin/attendees` | Attendee directory — bookings, tickets and spend per person |
 | `/admin/settings` | Profile (name, email) and password change |
 
-All `/admin` routes except the two auth pages are wrapped in a guard: signed-out visitors are sent to `/admin/login`, attendees see an "Organiser access only" screen, and a transient session-verification failure shows a retry prompt instead of logging the organiser out.
+All `/admin` routes except the sign-in page are wrapped in a guard: signed-out visitors are sent to `/admin/login`, attendees see an "Organiser access only" screen, and a transient session-verification failure shows a retry prompt instead of logging the organiser out.
 
 ## How it works
 
@@ -130,7 +128,6 @@ All responses are JSON. Auth uses `Authorization: Bearer <token>`.
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/register` | — | Create an attendee account (`name`, `email`, `password`) |
-| `POST` | `/api/auth/organiser/register` | — | Create an organiser account (`name`, `email`, `password`, `inviteCode`) |
 | `POST` | `/api/auth/login` | — | Sign in, returns `{ token, user }` |
 | `GET` | `/api/auth/me` | user | Current user |
 | `GET` | `/api/events` | — | Upcoming events; supports `q`, `category`, `venue`, `minPrice`, `maxPrice`, `from`, `to` |
@@ -161,7 +158,6 @@ src/
     bookings/       # my bookings
     admin/          # organiser console
       login/        # organiser sign in
-      register/     # organiser sign up (invite code)
       (console)/    # guarded console: overview, events, bookings, attendees, settings
     login, register # attendee auth pages
     page.tsx        # landing page

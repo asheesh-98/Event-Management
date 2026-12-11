@@ -88,13 +88,7 @@ export function OrganiserLoginForm() {
     <OrganiserAuthShell
       footer={
         <p>
-          New organiser?{" "}
-          <Link
-            href="/admin/register"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Create an organiser account
-          </Link>
+          Organiser accounts are provisioned by the Luma team.
         </p>
       }
     >

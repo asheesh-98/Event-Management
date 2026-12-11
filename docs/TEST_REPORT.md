@@ -126,10 +126,10 @@ The console was rebuilt from a single event list into a multi-page back office w
 
 **New surface**
 
-- Separate organiser sign in (`/admin/login`) and sign up (`/admin/register`, invite-code gated).
+- Separate organiser sign in (`/admin/login`). Admin accounts are created only by the seed script — there is no public sign-up route.
 - Guarded console layout with a persistent sidebar (desktop) and slide-over menu (mobile).
 - Pages: Overview dashboard, Events, Bookings, Attendees, Settings.
-- New admin APIs: `/api/admin/overview`, `/api/admin/events`, `/api/admin/bookings`, `/api/admin/bookings/:id/cancel`, `/api/admin/customers`, `/api/admin/profile` (PATCH profile, PUT password), plus `/api/auth/organiser/register`.
+- New admin APIs: `/api/admin/overview`, `/api/admin/events`, `/api/admin/bookings`, `/api/admin/bookings/:id/cancel`, `/api/admin/customers`, `/api/admin/profile` (PATCH profile, PUT password), with no public organiser-registration endpoint.
 
 **API verification (scripted HTTP)**
 
@@ -142,9 +142,8 @@ The console was rebuilt from a single event list into a multi-page back office w
 | `/api/admin/events` returns events with booking counts | ✅ 200 |
 | `PATCH /api/admin/profile` returns fresh admin token | ✅ 200 |
 | Attendee token → `/api/admin/overview` | ✅ 403 |
-| Organiser register with valid invite | ✅ 201, role `admin` |
-| Organiser register with wrong invite | ✅ 403 |
-| Organiser register with duplicate email | ✅ 409 |
+| `POST /api/auth/organiser/register` no longer exists | ✅ 404 |
+| `POST /api/auth/register` with `role: "admin"` still creates a `user` | ✅ role `user` |
 
 **UI verification (headless Chrome, CDP)**
 
@@ -158,10 +157,10 @@ The console was rebuilt from a single event list into a multi-page back office w
 | Settings page loads and Save profile succeeds | ✅ |
 | Attendee token on `/admin/events` shows "Organiser access only" | ✅ |
 | Mobile console: sidebar hidden, hamburger opens the sheet, no horizontal overflow | ✅ |
-| Organiser register rejects a bad invite, then succeeds and lands on `/admin` | ✅ |
+| `/admin/register` route removed | ✅ 404 |
 | Original auth-resilience scenarios (valid admin, attendee guard, `/me` 500 retry) | ✅ |
 
-Screenshots: `docs/screenshots/admin-dashboard.png`, `admin-events.png`, `admin-bookings.png`, `admin-attendees.png`, `admin-settings.png`, `organiser-login.png`, `organiser-register.png`.
+Screenshots: `docs/screenshots/admin-dashboard.png`, `admin-events.png`, `admin-bookings.png`, `admin-attendees.png`, `admin-settings.png`, `organiser-login.png`.
 
 `bun run typecheck` passes.
 

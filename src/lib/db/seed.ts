@@ -201,7 +201,9 @@ async function main() {
     }
   }
 
-  console.log("Done. Admin: admin@luma.events / Admin@12345");
+  console.log(
+    "Done. Organiser (admin) account is created only by this seed: admin@luma.events / Admin@12345",
+  );
   console.log("Demo user: demo@luma.events / Demo@12345");
   process.exit(0);
 }
