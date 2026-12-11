@@ -24,7 +24,7 @@ export function EventCard({ event }: { event: Event }) {
   const disabled = soldOut || started;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-xl hover:shadow-primary/10">
       <Link
         href={`/events/${current.id}`}
         className="block outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"

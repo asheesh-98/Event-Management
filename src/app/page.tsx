@@ -85,6 +85,14 @@ export default function HomePage() {
             aria-hidden="true"
             className="pointer-events-none absolute -top-40 -right-32 size-[34rem] rounded-full bg-primary/20 blur-[120px]"
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/3 size-[26rem] rounded-full bg-violet-400/20 blur-[110px] dark:bg-violet-500/10"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-32 left-0 size-[24rem] rounded-full bg-teal-300/25 blur-[110px] dark:bg-teal-500/10"
+          />
           <div className="relative mx-auto grid w-full max-w-6xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:py-24">
             <div className="max-w-xl animate-rise">
               <Badge className="mb-6 gap-1.5 border border-border bg-card text-muted-foreground">
@@ -293,6 +301,14 @@ export default function HomePage() {
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -right-16 -bottom-24 size-72 rounded-full bg-primary/40 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 right-1/4 size-64 rounded-full bg-violet-500/30 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-20 left-1/3 size-56 rounded-full bg-teal-400/25 blur-3xl"
             />
             <div className="relative max-w-lg">
               <Ticket className="size-8 text-primary" />
