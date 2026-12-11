@@ -17,7 +17,14 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={
+        mounted
+          ? isDark
+            ? "Switch to light theme"
+            : "Switch to dark theme"
+          : "Toggle theme"
+      }
+      suppressHydrationWarning
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       {mounted ? (

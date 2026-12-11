@@ -177,11 +177,19 @@ export function DashboardView() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold tabular-nums">
+                    <p
+                      className={cn(
+                        "text-sm font-semibold tabular-nums",
+                        booking.status === "cancelled" &&
+                          "text-muted-foreground line-through",
+                      )}
+                    >
                       {currency(booking.totalPrice)}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {booking.tickets} ticket{booking.tickets === 1 ? "" : "s"}
+                      {booking.status === "cancelled"
+                        ? "Cancelled"
+                        : `${booking.tickets} ticket${booking.tickets === 1 ? "" : "s"}`}
                     </p>
                   </div>
                 </li>

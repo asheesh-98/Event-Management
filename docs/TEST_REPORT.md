@@ -120,6 +120,51 @@ All screens were re-captured in dark and light themes at desktop and mobile widt
 
 `bun run typecheck` passes.
 
+## Organiser console (full admin side)
+
+The console was rebuilt from a single event list into a multi-page back office with its own auth.
+
+**New surface**
+
+- Separate organiser sign in (`/admin/login`) and sign up (`/admin/register`, invite-code gated).
+- Guarded console layout with a persistent sidebar (desktop) and slide-over menu (mobile).
+- Pages: Overview dashboard, Events, Bookings, Attendees, Settings.
+- New admin APIs: `/api/admin/overview`, `/api/admin/events`, `/api/admin/bookings`, `/api/admin/bookings/:id/cancel`, `/api/admin/customers`, `/api/admin/profile` (PATCH profile, PUT password), plus `/api/auth/organiser/register`.
+
+**API verification (scripted HTTP)**
+
+| Check | Result |
+| --- | --- |
+| Admin login → role `admin` | ✅ 200 |
+| `/api/admin/overview` returns totals/recent/top | ✅ 200 |
+| `/api/admin/bookings` returns bookings with attendee | ✅ 200 |
+| `/api/admin/customers` returns accounts with spend | ✅ 200 |
+| `/api/admin/events` returns events with booking counts | ✅ 200 |
+| `PATCH /api/admin/profile` returns fresh admin token | ✅ 200 |
+| Attendee token → `/api/admin/overview` | ✅ 403 |
+| Organiser register with valid invite | ✅ 201, role `admin` |
+| Organiser register with wrong invite | ✅ 403 |
+| Organiser register with duplicate email | ✅ 409 |
+
+**UI verification (headless Chrome, CDP)**
+
+| Check | Result |
+| --- | --- |
+| Organiser login page renders | ✅ |
+| Attendee credentials rejected on organiser login (stays on `/admin/login`) | ✅ |
+| Demo organiser button signs into the console | ✅ |
+| Sidebar navigation to Bookings | ✅ |
+| Cancel a booking via row menu → confirm dialog → row flips to Cancelled + toast | ✅ |
+| Settings page loads and Save profile succeeds | ✅ |
+| Attendee token on `/admin/events` shows "Organiser access only" | ✅ |
+| Mobile console: sidebar hidden, hamburger opens the sheet, no horizontal overflow | ✅ |
+| Organiser register rejects a bad invite, then succeeds and lands on `/admin` | ✅ |
+| Original auth-resilience scenarios (valid admin, attendee guard, `/me` 500 retry) | ✅ |
+
+Screenshots: `docs/screenshots/admin-dashboard.png`, `admin-events.png`, `admin-bookings.png`, `admin-attendees.png`, `admin-settings.png`, `organiser-login.png`, `organiser-register.png`.
+
+`bun run typecheck` passes.
+
 ## Known gaps
 
 - No automated test runner is configured; the checks above are scripted HTTP assertions.

@@ -162,6 +162,9 @@ export function SiteHeader() {
           ) : (
             <div className="hidden items-center gap-1.5 sm:flex">
               <Button variant="ghost" asChild>
+                <Link href="/admin/login">For organisers</Link>
+              </Button>
+              <Button variant="ghost" asChild>
                 <Link href="/login">Sign in</Link>
               </Button>
               <Button asChild>
@@ -243,6 +246,14 @@ export function SiteHeader() {
                     <Button variant="outline" asChild>
                       <Link href="/login" onClick={() => setMobileOpen(false)}>
                         Sign in
+                      </Link>
+                    </Button>
+                    <Button variant="ghost" asChild>
+                      <Link
+                        href="/admin/login"
+                        onClick={() => setMobileOpen(false)}
+                      >
+                        For organisers
                       </Link>
                     </Button>
                   </div>

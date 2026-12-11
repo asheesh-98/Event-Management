@@ -77,15 +77,26 @@ export function LoginForm() {
   return (
     <AuthShell
       footer={
-        <p>
-          New to Luma?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Create an account
-          </Link>
-        </p>
+        <div className="space-y-2">
+          <p>
+            New to Luma?{" "}
+            <Link
+              href="/register"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Create an account
+            </Link>
+          </p>
+          <p>
+            Running events?{" "}
+            <Link
+              href="/admin/login"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Organiser sign in
+            </Link>
+          </p>
+        </div>
       }
     >
       <div className="mb-7">
