@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { asc, eq } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bookings, users } from "@/lib/db/schema";
 import { handleError, requireAdmin } from "@/lib/api-utils";

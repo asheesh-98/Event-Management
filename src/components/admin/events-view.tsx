@@ -78,6 +78,7 @@ export function EventsView() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [sort, setSort] = useState("date");
+  const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -378,7 +379,7 @@ export function EventsView() {
                 );
                 const soldOut = event.seatsAvailable <= 0;
                 const low = !soldOut && event.seatsAvailable <= 10;
-                const past = new Date(event.startsAt).getTime() < Date.now();
+                const past = new Date(event.startsAt).getTime() < now;
                 return (
                   <div
                     key={event.id}

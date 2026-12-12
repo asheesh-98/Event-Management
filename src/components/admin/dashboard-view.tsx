@@ -27,11 +27,10 @@ export function DashboardView() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
     try {
       const result = await apiFetch<AdminOverview>("/api/admin/overview");
       setData(result);
+      setError(null);
     } catch (err) {
       setError(
         err instanceof ApiClientError
@@ -43,8 +42,13 @@ export function DashboardView() {
     }
   }, []);
 
+  const refresh = useCallback(() => {
+    setLoading(true);
+    void load();
+  }, [load]);
+
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   if (loading) {
@@ -70,7 +74,7 @@ export function DashboardView() {
         <p className="text-sm text-muted-foreground">
           {error ?? "No data available."}
         </p>
-        <Button variant="outline" className="mt-4" onClick={load}>
+        <Button variant="outline" className="mt-4" onClick={refresh}>
           <RefreshCw /> Try again
         </Button>
       </div>
@@ -86,7 +90,7 @@ export function DashboardView() {
         title="Overview"
         description="A live read on how your catalogue is selling."
         actions={
-          <Button variant="outline" size="sm" onClick={load}>
+          <Button variant="outline" size="sm" onClick={refresh}>
             <RefreshCw /> Refresh
           </Button>
         }

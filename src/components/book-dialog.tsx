@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   CalendarDays,
@@ -38,13 +39,15 @@ export function BookDialog({
   onBooked: (event: Event) => void;
 }) {
   const { user } = useAuth();
+  const router = useRouter();
   const [tickets, setTickets] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
 
   const maxTickets = Math.max(1, Math.min(20, event.seatsAvailable));
   const soldOut = event.seatsAvailable <= 0;
-  const started = new Date(event.startsAt).getTime() <= Date.now();
+  const started = new Date(event.startsAt).getTime() <= now;
   const total = event.price * tickets;
 
   useEffect(() => {
@@ -70,7 +73,7 @@ export function BookDialog({
       onOpenChange(false);
       toast.success("Booking confirmed", {
         description: `${tickets} × ${event.name}. See it in My bookings.`,
-        action: { label: "View", onClick: () => (window.location.href = "/bookings") },
+        action: { label: "View", onClick: () => router.push("/bookings") },
       });
     } catch (err) {
       setError(

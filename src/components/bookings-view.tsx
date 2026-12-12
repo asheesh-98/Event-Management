@@ -59,6 +59,7 @@ export function BookingsView() {
   const [error, setError] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => {
     if (!authLoading && !authError && !user)
@@ -96,12 +97,12 @@ export function BookingsView() {
     bookings.forEach((booking) => {
       const isUpcoming =
         booking.status === "confirmed" &&
-        new Date(booking.event.startsAt).getTime() > Date.now();
+        new Date(booking.event.startsAt).getTime() > now;
       if (isUpcoming) up.push(booking);
       else rest.push(booking);
     });
     return { upcoming: up, past: rest };
-  }, [bookings]);
+  }, [bookings, now]);
 
   async function confirmCancel() {
     if (!cancelTarget) return;

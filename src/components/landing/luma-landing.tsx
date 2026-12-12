@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
 import type { Category } from "@/lib/validation";
 import "./landing.css";
 
@@ -714,9 +715,9 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
               <a href="#lh-stats">What&apos;s on</a>
               <a href="#lh-loop">How it works</a>
             </div>
-            <a className="btn" href="/events">
+            <Link className="btn" href="/events">
               Get tickets
-            </a>
+            </Link>
           </nav>
 
           <div className="cloud cloud-l" data-par="-60" aria-hidden="true">
@@ -733,7 +734,6 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
           </h1>
 
           <div className="hero-media">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="hero-poster"
               src={HERO_POSTER}
@@ -853,7 +853,6 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
                     {index + 1}
                   </span>
                   <div className="step">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="mini-cloud" src={step.cloud} alt="" aria-hidden="true" />
                     <h3>{step.title}</h3>
                     <p>{step.text}</p>
@@ -869,7 +868,6 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
           <div className="sq-field" data-count="16" aria-hidden="true" />
 
           <div className="cta-img">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img id="lh-cta-img" src={NIGHT} alt="Moonlit valley at night" />
           </div>
 
@@ -887,12 +885,12 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
               one place.
             </p>
             <div className="cta-actions">
-              <a className="btn reveal" href="/register">
+              <Link className="btn reveal" href="/register">
                 Get tickets
-              </a>
-              <a className="btn btn-ghost reveal" href="/events">
+              </Link>
+              <Link className="btn btn-ghost reveal" href="/events">
                 Browse events
-              </a>
+              </Link>
             </div>
           </div>
         </section>
@@ -930,15 +928,15 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
           </a>
 
           <nav className="f-links" aria-label="Footer">
-            <a href="/events">All events</a>
-            <a href="/bookings">My bookings</a>
-            <a href="/admin">Organiser console</a>
-            <a href="/login">Sign in</a>
+            <Link href="/events">All events</Link>
+            <Link href="/bookings">My bookings</Link>
+            <Link href="/admin">Organiser console</Link>
+            <Link href="/login">Sign in</Link>
           </nav>
 
           <div className="f-cta">
-            <a href="/register">Create account</a>
-            <a href="/admin/login">For organisers</a>
+            <Link href="/register">Create account</Link>
+            <Link href="/admin/login">For organisers</Link>
           </div>
 
           <p className="f-copy">

@@ -15,12 +15,13 @@ import { BookDialog } from "./book-dialog";
 export function EventCard({ event }: { event: Event }) {
   const [current, setCurrent] = useState(event);
   const [open, setOpen] = useState(false);
+  const [now] = useState(() => Date.now());
 
   useEffect(() => setCurrent(event), [event]);
 
   const meta = CATEGORY_META[current.category];
   const soldOut = current.seatsAvailable <= 0;
-  const started = new Date(current.startsAt).getTime() <= Date.now();
+  const started = new Date(current.startsAt).getTime() <= now;
   const disabled = soldOut || started;
 
   return (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, ShieldCheck, Ticket, Zap } from "lucide-react";
+import { ShieldCheck, Ticket, Zap } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 const highlights = [
