@@ -728,9 +728,7 @@ export function LumaLanding({ events }: { events: LandingEvent[] }) {
           </div>
 
           <h1 id="lhTitle" className="split">
-            Live, in
-            <br />
-            <em>real life.</em>
+            Live, in <em>real life.</em>
           </h1>
 
           <div className="hero-media">

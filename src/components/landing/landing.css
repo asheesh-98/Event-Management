@@ -302,6 +302,7 @@ body.intro #lh-root #lh-app {
   font-weight: 400;
   letter-spacing: -0.045em;
   line-height: 1.04;
+  white-space: nowrap;
   padding: 0 16px;
 }
 
@@ -831,6 +832,7 @@ body.intro #lh-root #lh-app {
   }
   #lh-root h1#lhTitle {
     top: 26%;
+    font-size: clamp(24px, 7.2vw, 44px);
   }
   #lh-root .hero-media {
     height: 66%;
