@@ -4,7 +4,7 @@ A calm, modern ticketing MVP for concerts, conferences, sports and theatre. Brow
 
 Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with a token-authenticated JSON API and a fully responsive React/Tailwind front end.
 
-![Home page](docs/screenshots/home-dark.png)
+![Landing page](docs/screenshots/home-light.png)
 
 ## Highlights
 
@@ -19,9 +19,17 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 
 ## Screenshots
 
-| Home (light) | Event detail |
+| Landing (hero) | Landing (stats) |
 | --- | --- |
-| ![Home light](docs/screenshots/home-light.png) | ![Event detail](docs/screenshots/event-detail.png) |
+| ![Landing hero](docs/screenshots/home-light.png) | ![Landing stats](docs/screenshots/landing-stats.png) |
+
+| Landing (loop) | Landing (CTA) |
+| --- | --- |
+| ![Landing loop](docs/screenshots/landing-loop.png) | ![Landing CTA](docs/screenshots/landing-cta.png) |
+
+| Mobile landing | Event detail |
+| --- | --- |
+| ![Mobile landing](docs/screenshots/mobile-landing.png) | ![Event detail](docs/screenshots/event-detail.png) |
 
 | Organiser dashboard | Organiser events |
 | --- | --- |
