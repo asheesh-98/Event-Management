@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "./logo";
 
 const links = [
@@ -8,6 +11,12 @@ const links = [
 ];
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  const authNext =
+    pathname && !pathname.startsWith("/login") && !pathname.startsWith("/register")
+      ? `?next=${encodeURIComponent(pathname)}`
+      : "";
+
   return (
     <footer className="border-t bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 py-12 sm:px-8 md:flex-row md:items-start md:justify-between">
@@ -34,13 +43,13 @@ export function SiteFooter() {
           <div className="space-y-3">
             <p className="font-medium">Account</p>
             <Link
-              href="/login"
+              href={`/login${authNext}`}
               className="block text-muted-foreground transition-colors hover:text-foreground"
             >
               Sign in
             </Link>
             <Link
-              href="/register"
+              href={`/register${authNext}`}
               className="block text-muted-foreground transition-colors hover:text-foreground"
             >
               Create account

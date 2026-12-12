@@ -81,6 +81,13 @@ export function SiteHeader() {
     return pathname === href || pathname.startsWith(`${href}/`);
   }
 
+  const authNext =
+    pathname && !pathname.startsWith("/login") && !pathname.startsWith("/register")
+      ? `?next=${encodeURIComponent(pathname)}`
+      : "";
+  const loginHref = `/login${authNext}`;
+  const registerHref = `/register${authNext}`;
+
   function handleLogout() {
     logout();
     setMobileOpen(false);
@@ -165,10 +172,10 @@ export function SiteHeader() {
                 <Link href="/admin/login">For organisers</Link>
               </Button>
               <Button variant="ghost" asChild>
-                <Link href="/login">Sign in</Link>
+                <Link href={loginHref}>Sign in</Link>
               </Button>
               <Button asChild>
-                <Link href="/register">Get tickets</Link>
+                <Link href={registerHref}>Get tickets</Link>
               </Button>
             </div>
           )}
@@ -237,14 +244,14 @@ export function SiteHeader() {
                   <div className="grid gap-2">
                     <Button asChild>
                       <Link
-                        href="/register"
+                        href={registerHref}
                         onClick={() => setMobileOpen(false)}
                       >
                         <CalendarDays /> Create account
                       </Link>
                     </Button>
                     <Button variant="outline" asChild>
-                      <Link href="/login" onClick={() => setMobileOpen(false)}>
+                      <Link href={loginHref} onClick={() => setMobileOpen(false)}>
                         Sign in
                       </Link>
                     </Button>

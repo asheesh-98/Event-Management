@@ -78,7 +78,11 @@ export function LoginForm() {
         <p>
           New to Luma?{" "}
           <Link
-            href="/register"
+            href={
+              next && next !== "/"
+                ? `/register?next=${encodeURIComponent(next)}`
+                : "/register"
+            }
             className="font-medium text-foreground underline underline-offset-4"
           >
             Create an account

@@ -82,7 +82,11 @@ export function RegisterForm() {
         <p>
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={
+              next && next !== "/"
+                ? `/login?next=${encodeURIComponent(next)}`
+                : "/login"
+            }
             className="font-medium text-foreground underline underline-offset-4"
           >
             Sign in
