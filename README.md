@@ -10,7 +10,7 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 
 - **Discovery** — searchable event listing with category filters, price range and date range, plus sorting (soonest, price, name). Filters collapse into a panel, active filters show as removable chips, and results update in place without flashing.
 - **Booking** — transactional seat decrement, 20-ticket cap, no booking for past events, cancel with automatic seat return. The booking dialog shows a live price breakdown and supports Enter-to-confirm.
-- **Accounts** — register / sign in with hashed passwords and JWT bearer tokens; sessions persist across reloads. Demo accounts sign in with one click. Sessions are resilient: only a real `401` signs you out, while transient network or server errors retry with backoff and show a retry prompt instead of dropping you.
+- **Accounts** — register / sign in with hashed passwords and JWT bearer tokens; sessions persist across reloads. Demo accounts sign in with one click. Sessions are resilient: only a real `401` signs you out, while transient network or server errors retry with backoff and show a retry prompt instead of dropping you. Sign-in and sign-up links carry the current page as `?next=…`, so after authenticating you return to where you were (e.g. sign in from `/events` and land back on `/events`) instead of the home page.
 - **Organiser console** — a full, separate back office at `/admin` with its own sign-in: a dashboard (revenue, tickets, sell-through, recent bookings, top events), event management (create, edit, delete, restock), a searchable bookings ledger with organiser-side cancellation, an attendees directory ranked by spend, and account settings (profile + password).
 - **Organiser auth** — organisers sign in at `/admin/login`. There is no public organiser sign-up: admin accounts are provisioned only by the seed script, so nobody can register as an admin through the API. The attendee and organiser flows stay separate: attendee credentials are rejected on the console login, and non-organisers who open `/admin` see a clear guard instead of a broken page.
 - **Tickets in hand** — add any event or booking to your calendar (`.ics`), copy a booking reference, share an event link, and see a live seat meter.
@@ -47,9 +47,13 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 | --- | --- |
 | ![Bookings](docs/screenshots/my-bookings.png) | ![Login](docs/screenshots/login.png) |
 
-| Mobile events | |
+| Mobile events | Landing footer |
 | --- | --- |
-| ![Mobile](docs/screenshots/mobile-events.png) | |
+| ![Mobile](docs/screenshots/mobile-events.png) | ![Landing footer](docs/screenshots/landing-footer.png) |
+
+| Dark theme | |
+| --- | --- |
+| ![Dark theme](docs/screenshots/home-dark.png) | |
 
 ## Tech stack
 
@@ -58,6 +62,7 @@ Built as a single Next.js app (App Router + route handlers) on PostgreSQL, with 
 - **PostgreSQL** (Neon) with **Drizzle ORM** and generated SQL migrations
 - **Auth**: Node `crypto.scrypt` password hashing + `jose` HS256 JWTs
 - **UI**: Tailwind CSS v4, shadcn/ui primitives, Lucide icons, Sonner toasts, next-themes
+- **Tooling**: ESLint (flat config, `eslint-config-next`), TypeScript strict mode, Drizzle Kit
 
 ## Getting started
 
@@ -89,6 +94,13 @@ bun run dev --port 4000
 
 The app is served at `http://localhost:4000`.
 
+### 4. Quality checks
+
+```bash
+bun run typecheck   # TypeScript, no emit
+bun run lint        # ESLint (Next.js core-web-vitals + TypeScript)
+```
+
 ### Demo accounts
 
 | Role | Email | Password |
@@ -96,7 +108,7 @@ The app is served at `http://localhost:4000`.
 | Organiser (admin) | `admin@luma.events` | `Admin@12345` |
 | Attendee | `demo@luma.events` | `Demo@12345` |
 
-The attendee login screen has one-click **Attendee** / **Organiser** demo buttons; the organiser console at `/admin/login` has a one-click **demo organiser** button. The admin/organiser account is created only by `bun run db:seed`; there is no public organiser registration.
+The attendee login screen at `/login` has a one-click **demo attendee** button; the organiser console at `/admin/login` has a one-click **demo organiser** button. The admin/organiser account is created only by `bun run db:seed`; there is no public organiser registration.
 
 ### Organiser console routes
 
@@ -174,7 +186,9 @@ src/
     ui/             # shadcn primitives
     auth/           # attendee login/register forms + shell
     admin/          # console shell, dashboard, events, bookings, attendees, settings, organiser auth
+    landing/        # GSAP-animated marketing landing page + its stylesheet
     ...             # event card, cover, explorer, booking dialog, header, footer
+  hooks/            # responsive hooks (use-mobile)
   lib/
     db/             # drizzle client, schema, seed
     auth.ts         # hashing + JWT
@@ -189,6 +203,7 @@ prompts/            # AI prompt history
 ## Verification
 
 - `bun run typecheck` passes with no errors.
+- `bun run lint` (ESLint, Next.js core-web-vitals + TypeScript config) passes with no errors or warnings.
 - All API flows were exercised end to end (register, login, list, search, book, cancel, admin CRUD, add seats, permission and validation failures). See [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md).
 
 ## My AI Usage
