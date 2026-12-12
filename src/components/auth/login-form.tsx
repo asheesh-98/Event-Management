@@ -12,8 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const DEMO = {
-  attendee: { email: "demo@luma.events", password: "Demo@12345" },
-  organiser: { email: "admin@luma.events", password: "Admin@12345" },
+  email: "demo@luma.events",
+  password: "Demo@12345",
 };
 
 export function LoginForm() {
@@ -23,9 +23,7 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [demoLoading, setDemoLoading] = useState<null | "attendee" | "organiser">(
-    null,
-  );
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [next, setNext] = useState("/");
 
@@ -58,45 +56,34 @@ export function LoginForm() {
     }
   }
 
-  async function signInDemo(kind: keyof typeof DEMO) {
-    setEmail(DEMO[kind].email);
-    setPassword(DEMO[kind].password);
+  async function signInDemo() {
+    setEmail(DEMO.email);
+    setPassword(DEMO.password);
     setError(null);
-    setDemoLoading(kind);
+    setDemoLoading(true);
     try {
-      await login(DEMO[kind].email, DEMO[kind].password);
+      await login(DEMO.email, DEMO.password);
       toast.success("Welcome back");
       router.push(next);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not sign you in.");
     } finally {
-      setDemoLoading(null);
+      setDemoLoading(false);
     }
   }
 
   return (
     <AuthShell
       footer={
-        <div className="space-y-2">
-          <p>
-            New to Luma?{" "}
-            <Link
-              href="/register"
-              className="font-medium text-foreground underline underline-offset-4"
-            >
-              Create an account
-            </Link>
-          </p>
-          <p>
-            Running events?{" "}
-            <Link
-              href="/admin/login"
-              className="font-medium text-foreground underline underline-offset-4"
-            >
-              Organiser sign in
-            </Link>
-          </p>
-        </div>
+        <p>
+          New to Luma?{" "}
+          <Link
+            href="/register"
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            Create an account
+          </Link>
+        </p>
       }
     >
       <div className="mb-7">
@@ -167,7 +154,7 @@ export function LoginForm() {
           type="submit"
           size="lg"
           className="w-full"
-          disabled={submitting || demoLoading !== null}
+          disabled={submitting || demoLoading}
         >
           {submitting ? (
             <>
@@ -185,40 +172,24 @@ export function LoginForm() {
         <p className="text-xs font-medium text-muted-foreground">
           Just exploring? Try a demo account
         </p>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={submitting || demoLoading !== null}
-            onClick={() => signInDemo("attendee")}
-          >
-            {demoLoading === "attendee" ? (
-              <>
-                <Loader2 className="animate-spin" /> Signing in…
-              </>
-            ) : (
-              "Attendee"
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={submitting || demoLoading !== null}
-            onClick={() => signInDemo("organiser")}
-          >
-            {demoLoading === "organiser" ? (
-              <>
-                <Loader2 className="animate-spin" /> Signing in…
-              </>
-            ) : (
-              "Organiser"
-            )}
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full"
+          disabled={submitting || demoLoading}
+          onClick={signInDemo}
+        >
+          {demoLoading ? (
+            <>
+              <Loader2 className="animate-spin" /> Signing in…
+            </>
+          ) : (
+            "Use the demo attendee"
+          )}
+        </Button>
         <p className="mt-2 text-[0.7rem] text-muted-foreground">
-          One click signs you in with a demo account.
+          One click signs you in with a demo attendee account.
         </p>
       </div>
     </AuthShell>
